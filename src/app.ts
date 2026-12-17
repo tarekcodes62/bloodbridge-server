@@ -1,9 +1,13 @@
 import express from 'express';
 import cors from 'cors';
+import { toNodeHandler } from 'better-auth/node';
+import { createAuth } from './config/better-auth.js';
 
 const app = express();
 
-// Middlewares
+const auth = createAuth();
+
+// CORS
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:3000',
@@ -11,10 +15,14 @@ app.use(
   }),
 );
 
+// Better Auth handler must come before body parsers
+app.all(/^\/api\/auth\/.*/, toNodeHandler(auth));
+
+// Body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Health Check API
+// Health check
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
