@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import { stripe } from '../../config/stripe.js';
 import { getUserById } from '../users/user.service.js';
 import { createFundingRecord } from '../funding/funding.service.js';
+import { AuthenticatedRequest } from '../../middlewares/verify-token.js';
 
 export const stripeWebhookController = async (req: Request, res: Response) => {
   const signature = req.headers['stripe-signature'];
@@ -108,6 +109,89 @@ export const stripeWebhookController = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: 'Webhook processing failed.',
+    });
+  }
+};
+
+export const createCheckoutSessionController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const amount = req.body.amount;
+    const userId = req.user?.id;
+    const userEmail = req.user?.email;
+
+    if (!userId || !userEmail) {
+      return res.status(401).json({
+        success: false,
+        message: 'Please login first.',
+      });
+    }
+
+    // Validate funding amount in BDT
+    if (
+      typeof amount !== 'number' ||
+      !Number.isSafeInteger(amount) ||
+      amount < 1 ||
+      amount > 1000000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid funding amount.',
+      });
+    }
+
+    const clientURL = process.env.CLIENT_URL;
+
+    if (!clientURL) {
+      return res.status(500).json({
+        success: false,
+        message: 'Client URL is not configured.',
+      });
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+
+      line_items: [
+        {
+          price_data: {
+            currency: 'bdt',
+            product_data: {
+              name: 'BloodBridge Funding',
+              description: 'Support BloodBridge blood donation platform.',
+            },
+            unit_amount: amount * 100,
+          },
+          quantity: 1,
+        },
+      ],
+
+      customer_email: userEmail,
+      client_reference_id: userId,
+
+      metadata: {
+        userId,
+      },
+
+      success_url: `${clientURL}/funding/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${clientURL}/funding/cancel`,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Checkout session created successfully.',
+      data: {
+        url: session.url,
+      },
+    });
+  } catch (error) {
+    console.error('Checkout session error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to create checkout session.',
     });
   }
 };

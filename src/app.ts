@@ -7,6 +7,7 @@ import adminUserRoutes from './modules/users/user.admin.routes.js';
 import donationRequestRoutes from './modules/donation-requests/donation-request.routes.js';
 import adminDonationRequestRoutes from './modules/donation-requests/donation-request.admin.routes.js';
 import { stripeWebhookController } from './modules/payments/payment.controller.js';
+import paymentRoutes from './modules/payments/payment.routes.js';
 
 const app = express();
 
@@ -38,6 +39,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/admin/users', adminUserRoutes);
 app.use('/api/donation-requests', donationRequestRoutes);
 app.use('/api/admin/donation-requests', adminDonationRequestRoutes);
+app.use('/api/payments', paymentRoutes);
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.status(200).json({
