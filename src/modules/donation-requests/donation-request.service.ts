@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb';
+import { ObjectId, Filter } from 'mongodb';
 import { getDonationRequestsCollection } from './donation-request.model.js';
 import {
   DonationRequestDocument,
@@ -241,4 +241,97 @@ export const updateOwnDonationRequestStatus = async (
   );
 
   return result.modifiedCount > 0;
+};
+
+// Get all donation requests (Admin & Volunteer)
+export const getAllDonationRequests = async (
+  page = 1,
+  limit = 10,
+  status?: DonationRequestStatus,
+) => {
+  const collection = getDonationRequestsCollection();
+
+  const filter: Filter<DonationRequestDocument> = status ? { status } : {};
+
+  const skip = (page - 1) * limit;
+
+  const [requests, totalRequests] = await Promise.all([
+    collection
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray(),
+
+    collection.countDocuments(filter),
+  ]);
+
+  return {
+    requests,
+    pagination: {
+      currentPage: page,
+      totalPages: Math.ceil(totalRequests / limit),
+      totalRequests,
+      limit,
+    },
+  };
+};
+
+// Admin: Update any donation request
+export const updateAnyDonationRequest = async (
+  requestId: string,
+  payload: UpdateDonationRequestInput,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId)) return false;
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.updateOne(
+    { _id: new ObjectId(requestId) },
+    {
+      $set: {
+        ...payload,
+        updatedAt: new Date(),
+      },
+    },
+  );
+
+  return result.matchedCount > 0;
+};
+
+// Admin: Delete any donation request
+export const deleteAnyDonationRequest = async (
+  requestId: string,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId)) return false;
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.deleteOne({
+    _id: new ObjectId(requestId),
+  });
+
+  return result.deletedCount > 0;
+};
+
+// Admin & Volunteer: Update donation request status
+export const updateAnyDonationRequestStatus = async (
+  requestId: string,
+  status: DonationRequestStatus,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId)) return false;
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.updateOne(
+    { _id: new ObjectId(requestId) },
+    {
+      $set: {
+        status,
+        updatedAt: new Date(),
+      },
+    },
+  );
+
+  return result.matchedCount > 0;
 };
