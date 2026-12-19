@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { createAuth } from './config/better-auth.js';
+import userRoutes from './modules/users/user.routes.js';
 
 const app = express();
 
@@ -21,6 +22,9 @@ app.all(/^\/api\/auth\/.*/, toNodeHandler(auth));
 // Body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Routes
+app.use('/api/users', userRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
