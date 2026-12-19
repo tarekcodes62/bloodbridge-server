@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { verifyToken } from '../../middlewares/verify-token.js';
 import { authorizeRole } from '../../middlewares/authorize-role.js';
 import { checkUserStatus } from '../../middlewares/check-user-status.js';
+import { loadCurrentUser } from '../../middlewares/load-current-user.js';
 
 import {
   getAllUsersController,
@@ -16,6 +17,7 @@ const router = Router();
 router.get(
   '/',
   verifyToken,
+  loadCurrentUser,
   checkUserStatus,
   authorizeRole('admin'),
   getAllUsersController,
@@ -25,6 +27,7 @@ router.get(
 router.patch(
   '/:userId/status',
   verifyToken,
+  loadCurrentUser,
   checkUserStatus,
   authorizeRole('admin'),
   updateUserStatusController,
@@ -34,6 +37,7 @@ router.patch(
 router.patch(
   '/:userId/role',
   verifyToken,
+  loadCurrentUser,
   checkUserStatus,
   authorizeRole('admin'),
   updateUserRoleController,
