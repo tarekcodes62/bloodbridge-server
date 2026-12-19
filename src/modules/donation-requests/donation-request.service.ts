@@ -118,3 +118,127 @@ export const getDonationRequestById = async (
     _id: new ObjectId(requestId),
   });
 };
+
+// Update own donation request
+export type UpdateDonationRequestInput = Partial<
+  Pick<
+    DonationRequestDocument,
+    | 'recipientName'
+    | 'recipientDistrict'
+    | 'recipientUpazila'
+    | 'hospitalName'
+    | 'fullAddress'
+    | 'bloodGroup'
+    | 'donationDate'
+    | 'donationTime'
+    | 'requestMessage'
+  >
+>;
+
+export const updateDonationRequest = async (
+  requestId: string,
+  userId: string,
+  payload: UpdateDonationRequestInput,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId) || !ObjectId.isValid(userId)) {
+    return false;
+  }
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.updateOne(
+    {
+      _id: new ObjectId(requestId),
+      requesterId: new ObjectId(userId),
+    },
+    {
+      $set: {
+        ...payload,
+        updatedAt: new Date(),
+      },
+    },
+  );
+
+  return result.matchedCount > 0;
+};
+
+// Delete own donation request
+export const deleteDonationRequest = async (
+  requestId: string,
+  userId: string,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId) || !ObjectId.isValid(userId)) {
+    return false;
+  }
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.deleteOne({
+    _id: new ObjectId(requestId),
+    requesterId: new ObjectId(userId),
+  });
+
+  return result.deletedCount > 0;
+};
+
+// Respond to a pending donation request
+export const respondToDonationRequest = async (
+  requestId: string,
+  donorId: string,
+  donorName: string,
+  donorEmail: string,
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId) || !ObjectId.isValid(donorId)) {
+    return false;
+  }
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.updateOne(
+    {
+      _id: new ObjectId(requestId),
+      status: 'pending',
+      requesterId: { $ne: new ObjectId(donorId) },
+    },
+    {
+      $set: {
+        status: 'inprogress',
+        donorId: new ObjectId(donorId),
+        donorName,
+        donorEmail,
+        updatedAt: new Date(),
+      },
+    },
+  );
+
+  return result.modifiedCount > 0;
+};
+
+// Request owner marks donation as done or canceled
+export const updateOwnDonationRequestStatus = async (
+  requestId: string,
+  userId: string,
+  status: 'done' | 'canceled',
+): Promise<boolean> => {
+  if (!ObjectId.isValid(requestId) || !ObjectId.isValid(userId)) {
+    return false;
+  }
+
+  const collection = getDonationRequestsCollection();
+
+  const result = await collection.updateOne(
+    {
+      _id: new ObjectId(requestId),
+      requesterId: new ObjectId(userId),
+      status: 'inprogress',
+    },
+    {
+      $set: {
+        status,
+        updatedAt: new Date(),
+      },
+    },
+  );
+
+  return result.modifiedCount > 0;
+};
