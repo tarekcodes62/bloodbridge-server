@@ -5,6 +5,7 @@ import { createAuth } from './config/better-auth.js';
 import userRoutes from './modules/users/user.routes.js';
 import adminUserRoutes from './modules/users/user.admin.routes.js';
 import donationRequestRoutes from './modules/donation-requests/donation-request.routes.js';
+import adminDonationRequestRoutes from './modules/donation-requests/donation-request.admin.routes.js';
 
 const app = express();
 
@@ -29,7 +30,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/users', userRoutes);
 app.use('/api/admin/users', adminUserRoutes);
 app.use('/api/donation-requests', donationRequestRoutes);
-
+app.use('/api/admin/donation-requests', adminDonationRequestRoutes);
 // Health check
 app.get('/api/health', (req, res) => {
   res.status(200).json({
