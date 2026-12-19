@@ -6,6 +6,7 @@ import userRoutes from './modules/users/user.routes.js';
 import adminUserRoutes from './modules/users/user.admin.routes.js';
 import donationRequestRoutes from './modules/donation-requests/donation-request.routes.js';
 import adminDonationRequestRoutes from './modules/donation-requests/donation-request.admin.routes.js';
+import { stripeWebhookController } from './modules/payments/payment.controller.js';
 
 const app = express();
 
@@ -21,6 +22,12 @@ app.use(
 
 // Better Auth handler must come before body parsers
 app.all(/^\/api\/auth\/.*/, toNodeHandler(auth));
+
+app.post(
+  '/api/stripe/webhook',
+  express.raw({ type: 'application/json' }),
+  stripeWebhookController,
+);
 
 // Body parsers
 app.use(express.json());
