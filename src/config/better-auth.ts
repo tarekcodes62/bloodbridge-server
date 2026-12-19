@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { getDB } from './db.js';
+import { jwt } from 'better-auth/plugins';
 
 export const createAuth = () => {
   return betterAuth({
@@ -48,5 +49,17 @@ export const createAuth = () => {
         },
       },
     },
+    plugins: [
+      jwt({
+        jwt: {
+          definePayload: ({ user }) => ({
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            status: user.status,
+          }),
+        },
+      }),
+    ],
   });
 };
