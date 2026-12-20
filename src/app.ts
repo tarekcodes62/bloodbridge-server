@@ -12,6 +12,7 @@ import fundingRoutes from './modules/funding/funding.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import contactRoutes from './modules/contact/contact.routes.js';
 import userSearchRoutes from './modules/users/user.search.routes.js';
+import chatbotRoutes from './modules/chatbot/chatbot.routes.js';
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.use('/api/funding', fundingRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/search', userSearchRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
