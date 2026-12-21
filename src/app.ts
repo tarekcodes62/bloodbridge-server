@@ -13,8 +13,12 @@ import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import contactRoutes from './modules/contact/contact.routes.js';
 import userSearchRoutes from './modules/users/user.search.routes.js';
 import chatbotRoutes from './modules/chatbot/chatbot.routes.js';
+import { connectDB } from './config/db.js';
 
 const app = express();
+
+// Connect MongoDB before initializing Better Auth
+await connectDB();
 
 const auth = createAuth();
 
