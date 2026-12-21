@@ -24,18 +24,83 @@ Important safety rules:
 Keep answers clear, helpful and concise.
 `;
 
+const wait = (ms: number): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
+const withTimeout = async <T>(
+  request: Promise<T>,
+  timeoutMs: number,
+): Promise<T> => {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(
+          () =>
+            reject(new Error('Chatbot request timed out. Please try again.')),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+};
+
+const retryGeminiRequest = async <T>(request: () => Promise<T>): Promise<T> => {
+  const maxRetries = 1;
+  const retryableStatuses = [429, 500, 503];
+  const startedAt = Date.now();
+  const totalTimeout = 30_000;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const remainingTime = totalTimeout - (Date.now() - startedAt);
+
+    if (remainingTime <= 0) {
+      throw new Error('Chatbot response timed out. Please try again.');
+    }
+
+    try {
+      return await withTimeout(request(), remainingTime);
+    } catch (error) {
+      const status =
+        typeof error === 'object' && error !== null && 'status' in error
+          ? Number(error.status)
+          : 0;
+
+      if (!retryableStatuses.includes(status) || attempt === maxRetries) {
+        throw error;
+      }
+
+      const delay = 1000;
+
+      if (Date.now() - startedAt + delay >= totalTimeout) {
+        throw new Error('Chatbot response timed out. Please try again.');
+      }
+
+      console.warn(`Gemini failed (${status}). Retrying once...`);
+      await wait(delay);
+    }
+  }
+
+  throw new Error('Unable to generate a chatbot response.');
+};
+
 export const generateChatbotResponse = async (
   message: string,
 ): Promise<string> => {
-  const response = await gemini.models.generateContent({
-    model: 'gemini-3.8-flash',
-    contents: message,
-    config: {
-      systemInstruction: SYSTEM_INSTRUCTION,
-      temperature: 0.4,
-      maxOutputTokens: 500,
-    },
-  });
+  const response = await retryGeminiRequest(() =>
+    gemini.models.generateContent({
+      model: 'gemini-3.5-flash-lite',
+      contents: message,
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        maxOutputTokens: 500,
+      },
+    }),
+  );
 
   const answer = response.text?.trim();
 
