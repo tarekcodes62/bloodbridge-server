@@ -195,3 +195,94 @@ export const createCheckoutSessionController = async (
     });
   }
 };
+
+export const verifyCheckoutSessionController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const { sessionId } = req.body;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized! Please login first.',
+      });
+    }
+
+    if (!sessionId || typeof sessionId !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid session ID is required.',
+      });
+    }
+
+    // Retrieve the Checkout Session directly from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+    // Verify payment status
+    if (
+      session.payment_status !== 'paid' ||
+      session.mode !== 'payment' ||
+      session.currency !== 'bdt'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Payment has not been completed.',
+      });
+    }
+
+    // Verify that this session belongs to the logged-in user
+    if (session.metadata?.userId !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot verify another user's payment.",
+      });
+    }
+
+    const user = await getUserById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found.',
+      });
+    }
+
+    const paymentIntent =
+      typeof session.payment_intent === 'string'
+        ? session.payment_intent
+        : session.payment_intent?.id;
+
+    if (!paymentIntent || !session.amount_total) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment information.',
+      });
+    }
+
+    // Save the funding record. Existing paymentId check prevents duplicates.
+    const funding = await createFundingRecord({
+      userId: new ObjectId(userId),
+      userName: user.name,
+      userEmail: user.email,
+      amount: session.amount_total / 100,
+      paymentId: session.id,
+      transactionId: paymentIntent,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Payment verified successfully.',
+      data: { funding },
+    });
+  } catch (error) {
+    console.error('Payment verification error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to verify payment.',
+    });
+  }
+};
