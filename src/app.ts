@@ -33,6 +33,7 @@ app.use(
 // Better Auth handler must come before body parsers
 app.all(/^\/api\/auth\/.*/, toNodeHandler(auth));
 
+// Stripe webhook endpoint must come before body parsers
 app.post(
   '/api/stripe/webhook',
   express.raw({ type: 'application/json' }),
