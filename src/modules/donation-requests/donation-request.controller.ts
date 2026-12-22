@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { ObjectId } from 'mongodb';
 import { AuthenticatedRequest } from '../../middlewares/verify-token.js';
 import { getUserById } from '../users/user.service.js';
+import { getDonationRequestStatistics } from './donation-request.service.js';
 
 import {
   createDonationRequest,
@@ -408,6 +409,37 @@ export const updateOwnDonationRequestStatusController = async (
     return res.status(500).json({
       success: false,
       message: 'Failed to update donation request status.',
+    });
+  }
+};
+
+export const getDonationRequestStatisticsController = async (
+  req: Request,
+  res: Response,
+) => {
+  try {
+    const period = req.query.period;
+
+    if (period !== 'daily' && period !== 'weekly' && period !== 'monthly') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid statistics period.',
+      });
+    }
+
+    const statistics = await getDonationRequestStatistics(period);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Donation request statistics retrieved successfully.',
+      data: statistics,
+    });
+  } catch (error) {
+    console.error('Donation request statistics error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve donation request statistics.',
     });
   }
 };

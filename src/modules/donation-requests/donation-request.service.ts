@@ -1,4 +1,5 @@
 import { ObjectId, Filter } from 'mongodb';
+import { getDB } from '../../config/db.js';
 import { getDonationRequestsCollection } from './donation-request.model.js';
 import {
   DonationRequestDocument,
@@ -334,4 +335,114 @@ export const updateAnyDonationRequestStatus = async (
   );
 
   return result.matchedCount > 0;
+};
+
+type StatisticsPeriod = 'daily' | 'weekly' | 'monthly';
+
+export const getDonationRequestStatistics = async (
+  period: StatisticsPeriod,
+) => {
+  const now = new Date();
+  const startDate = new Date(now);
+
+  let unit: 'day' | 'week' | 'month';
+  let totalBuckets: number;
+
+  if (period === 'daily') {
+    unit = 'day';
+    totalBuckets = 7;
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+  } else if (period === 'weekly') {
+    unit = 'week';
+    totalBuckets = 4;
+
+    const day = startDate.getUTCDay();
+    const daysSinceMonday = (day + 6) % 7;
+
+    startDate.setUTCDate(startDate.getUTCDate() - daysSinceMonday);
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - 21);
+  } else {
+    unit = 'month';
+    totalBuckets = 6;
+    startDate.setUTCDate(1);
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCMonth(startDate.getUTCMonth() - 5);
+  }
+
+  const requests = await getDB()
+    .collection('donationRequests')
+    .aggregate<{
+      _id: Date;
+      count: number;
+    }>([
+      {
+        $match: {
+          createdAt: {
+            $gte: startDate,
+            $lte: now,
+          },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateTrunc: {
+              date: '$createdAt',
+              unit,
+              startOfWeek: unit === 'week' ? 'monday' : undefined,
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $sort: { _id: 1 },
+      },
+    ])
+    .toArray();
+
+  const result = [];
+
+  for (let i = 0; i < totalBuckets; i++) {
+    const bucketDate = new Date(startDate);
+
+    if (period === 'daily') {
+      bucketDate.setUTCDate(bucketDate.getUTCDate() + i);
+    } else if (period === 'weekly') {
+      bucketDate.setUTCDate(bucketDate.getUTCDate() + i * 7);
+    } else {
+      bucketDate.setUTCMonth(bucketDate.getUTCMonth() + i);
+    }
+
+    const matchingRequest = requests.find(
+      request => request._id.getTime() === bucketDate.getTime(),
+    );
+
+    let label: string;
+
+    if (period === 'daily') {
+      label = bucketDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      });
+    } else if (period === 'weekly') {
+      label = `Week ${i + 1}`;
+    } else {
+      label = bucketDate.toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+    }
+
+    result.push({
+      label,
+      requests: matchingRequest?.count ?? 0,
+    });
+  }
+
+  return result;
 };

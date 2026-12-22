@@ -14,6 +14,7 @@ import {
   deleteDonationRequestController,
   respondToDonationRequestController,
   updateOwnDonationRequestStatusController,
+  getDonationRequestStatisticsController,
 } from './donation-request.controller.js';
 
 const router = Router();
@@ -38,6 +39,15 @@ router.get(
   loadCurrentUser,
   authorizeRole('donor'),
   getMyDonationRequestsController,
+);
+
+router.get(
+  '/statistics',
+  verifyToken,
+  loadCurrentUser,
+  checkUserStatus,
+  authorizeRole('admin'),
+  getDonationRequestStatisticsController,
 );
 
 // Private: Get donation request details
