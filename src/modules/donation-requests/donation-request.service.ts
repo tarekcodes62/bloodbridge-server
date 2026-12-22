@@ -351,6 +351,7 @@ export const getDonationRequestStatistics = async (
   if (period === 'daily') {
     unit = 'day';
     totalBuckets = 7;
+
     startDate.setUTCHours(0, 0, 0, 0);
     startDate.setUTCDate(startDate.getUTCDate() - 6);
   } else if (period === 'weekly') {
@@ -366,15 +367,29 @@ export const getDonationRequestStatistics = async (
   } else {
     unit = 'month';
     totalBuckets = 6;
+
     startDate.setUTCDate(1);
     startDate.setUTCHours(0, 0, 0, 0);
     startDate.setUTCMonth(startDate.getUTCMonth() - 5);
   }
 
+  const dateTrunc: {
+    date: string;
+    unit: 'day' | 'week' | 'month';
+    startOfWeek?: 'monday';
+  } = {
+    date: '$createdAt',
+    unit,
+  };
+
+  if (period === 'weekly') {
+    dateTrunc.startOfWeek = 'monday';
+  }
+
   const requests = await getDB()
     .collection('donationRequests')
     .aggregate<{
-      _id: Date;
+      _id: Date | null;
       count: number;
     }>([
       {
@@ -388,13 +403,14 @@ export const getDonationRequestStatistics = async (
       {
         $group: {
           _id: {
-            $dateTrunc: {
-              date: '$createdAt',
-              unit,
-              startOfWeek: unit === 'week' ? 'monday' : undefined,
-            },
+            $dateTrunc: dateTrunc,
           },
           count: { $sum: 1 },
+        },
+      },
+      {
+        $match: {
+          _id: { $type: 'date' },
         },
       },
       {
@@ -417,7 +433,9 @@ export const getDonationRequestStatistics = async (
     }
 
     const matchingRequest = requests.find(
-      request => request._id.getTime() === bucketDate.getTime(),
+      request =>
+        request._id instanceof Date &&
+        request._id.getTime() === bucketDate.getTime(),
     );
 
     let label: string;

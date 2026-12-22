@@ -10,6 +10,7 @@ import {
   adminUpdateDonationRequestController,
   adminDeleteDonationRequestController,
   updateAnyDonationRequestStatusController,
+  getDonationRequestStatisticsController,
 } from './donation-request.admin.controller.js';
 
 const router = Router();
@@ -22,6 +23,15 @@ router.get(
   checkUserStatus,
   authorizeRole('admin', 'volunteer'),
   getAllDonationRequestsController,
+);
+
+router.get(
+  '/statistics',
+  verifyToken,
+  loadCurrentUser,
+  checkUserStatus,
+  authorizeRole('admin'),
+  getDonationRequestStatisticsController,
 );
 
 // Admin only: Update any donation request
