@@ -14,6 +14,7 @@ import contactRoutes from './modules/contact/contact.routes.js';
 import userSearchRoutes from './modules/users/user.search.routes.js';
 import chatbotRoutes from './modules/chatbot/chatbot.routes.js';
 import { connectDB } from './config/db.js';
+import publicRoutes from './modules/public/public.routes.js';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
+app.use('/api/public', publicRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin/users', adminUserRoutes);
 app.use('/api/donation-requests', donationRequestRoutes);
