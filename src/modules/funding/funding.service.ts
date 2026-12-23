@@ -48,15 +48,6 @@ export const createFundingRecord = async (
 ): Promise<FundingDocument> => {
   const collection = getFundingCollection();
 
-  // Prevent duplicate records for the same Stripe payment
-  const existingFunding = await collection.findOne({
-    paymentId: payload.paymentId,
-  });
-
-  if (existingFunding) {
-    return existingFunding;
-  }
-
   const newFunding: FundingDocument = {
     ...payload,
     _id: new ObjectId(),
@@ -64,7 +55,25 @@ export const createFundingRecord = async (
     updatedAt: new Date(),
   };
 
-  await collection.insertOne(newFunding);
+  try {
+    await collection.insertOne(newFunding);
+    return newFunding;
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 11000
+    ) {
+      const existingFunding = await collection.findOne({
+        paymentId: payload.paymentId,
+      });
 
-  return newFunding;
+      if (existingFunding) {
+        return existingFunding;
+      }
+    }
+
+    throw error;
+  }
 };

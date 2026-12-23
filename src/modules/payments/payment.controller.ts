@@ -133,12 +133,12 @@ export const createCheckoutSessionController = async (
     if (
       typeof amount !== 'number' ||
       !Number.isSafeInteger(amount) ||
-      amount < 1 ||
+      amount < 65 ||
       amount > 1000000
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid funding amount.',
+        message: 'Minimum funding amount is ৳65.',
       });
     }
 
