@@ -10,7 +10,7 @@ export const getPublicStatistics = async (): Promise<PublicStatistics> => {
   const db = getDB();
 
   const [totalUsers, totalDonationRequests, fundingResult] = await Promise.all([
-    db.collection('users').countDocuments(),
+    db.collection('user').countDocuments(),
     db.collection('donationRequests').countDocuments(),
     db
       .collection('fundings')
