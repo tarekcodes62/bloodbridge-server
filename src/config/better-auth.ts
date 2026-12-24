@@ -13,10 +13,17 @@ export const createAuth = () => {
 
     trustedOrigins: [process.env.CLIENT_URL!],
 
+    // advanced: {
+    //   defaultCookieAttributes: {
+    //     sameSite: 'none',
+    //     secure: true,
+    //     httpOnly: true,
+    //   },
+    // },
     advanced: {
       defaultCookieAttributes: {
-        sameSite: 'none',
-        secure: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
         httpOnly: true,
       },
     },
